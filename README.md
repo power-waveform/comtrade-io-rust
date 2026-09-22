@@ -90,6 +90,35 @@ ct.save("out.csv".as_ref(), ExportFormat::Csv, DataType::Ascii)?;
 | BINARY32 | i32 整数 | 反算 raw |
 | FLOAT32 | f32 浮点 | 按 IEEE C37.111 直存工程值，不应用 mult/offset |
 
+## 时间换算与格式化
+
+`Timestamp` 是本地墙钟时间（无时区，微秒精度）。**两套纪元不要混用**：
+
+| 用途 | API | 纪元 |
+|---|---|---|
+| 对外展示 / 跨库传递绝对时间 | `to_epoch_micros` / `Timestamp::to_unix_micros` | Unix（1970-01-01），1970 年前为负 |
+| 相对偏移加减（内部） | `Timestamp::add_micros` | 公元 1 年，不支持负偏移 |
+
+```rust
+use comtrade_io::{Comtrade, format_absolute, format_offset_from, to_epoch_micros};
+
+let ct = Comtrade::from_path("tests/data/binary_1999.cfg")?;
+let start = &ct.config.start_time;
+
+println!("{}", format_absolute(start));                      // 2023/05/21 03:00:45.539626
+println!("{}", to_epoch_micros(start));                      // 1684638045539626
+
+// 起点 + 偏移（微秒）→ 绝对时间；越界返回 None
+println!("{:?}", format_offset_from(start, 1_346_000));       // Some("2023/05/21 03:00:46.885626")
+
+// f64 偏移（便于直接从游标位置换算），异常回退 "-"
+use comtrade_io::format_offset_from_millis;
+println!("{}", format_offset_from_millis(start, 1_346_000.0)); // 2023/05/21 03:00:46.885
+```
+
+写回 CFG 用 `format_cfg`（`MM/DD/YYYY,HH:MM:SS.ffffff`）。也可整体使用
+`comtrade_io::time::{...}`。
+
 ## 波形编辑
 
 编辑能力由 `DataEdit` trait 提供，只改采样数据与通道定义，不重建设备拓扑（`equipment`）：

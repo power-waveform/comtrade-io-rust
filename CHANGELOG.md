@@ -7,6 +7,81 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`cbase::time` 新增完整的时间换算与格式化 API**（统一各消费方的重复实现）：
+  - 新增 `time::epoch` 模块：`days_from_civil`（Howard Hinnant 民用历法换算，
+    对 1970 年之前返回负值）、`to_epoch_micros`（时间戳 → 自 **Unix 纪元**起的
+    微秒数）、`diff_micros`（两时间戳差，可为负）；
+  - `time::format` 新增 `format_absolute`（`YYYY/MM/DD HH:MM:SS.ffffff`）、
+    `format_millis`（毫秒精度）、`format_offset_from`（起点 + 偏移微秒 →
+    `Option<String>`，越界为 `None`）、`format_offset_from_millis`（`f64` 偏移，
+    异常回退 `-`）；原有 `format_cfg`（CFG 标准格式）保持不变；
+  - `Timestamp` 新增方法 `to_unix_micros` / `from_unix_micros` / `diff_micros`。
+- 根 facade（`comtrade_io`）re-export 上述全部内容，并额外导出 `time` 模块本身
+  （既可 `use comtrade_io::{format_absolute, to_epoch_micros};`，
+  也可 `use comtrade_io::time::*;`）。
+
+  > **两套纪元不要混用**：`to_epoch_micros` / `format_absolute` 一族用 **Unix 纪元**
+  > （面向对外展示，1970 年前为负值）；`Timestamp::add_micros` 仍用**公元 1 年纪元**
+  > （仅相对偏移加减，不支持负偏移，越界返回 `None`），其语义与实现均未改动。
+
+### Changed
+
+- `cbase` 的 `time` 模块由「仅解析 + `format_cfg`」扩展为完整的解析 / 换算 /
+  格式化入口；`TimeInfo` 等既有结构与解析行为**不变**。
+
+### Migration
+
+- `fault-analysis`（0.5.1 起）与 `wave-tauri` 原本各自实现了一份
+  `days_from_civil` / `to_epoch_micros` / `format_*`，现统一改用
+  `comtrade_io::time`：
+  - `fault-analysis::status_signal::timeutil` **已删除**，请改用
+    `comtrade_io::time::{format_absolute, format_offset_from, to_epoch_micros}`；
+  - `wave-tauri` 的 `crate::timeutil` 保留为薄封装（签名不变，便于调用点
+    平滑过渡）；其 `format_offset_from(&Timestamp, f64) -> String` 与上游
+    `comtrade_io::time::format_offset_from(&Timestamp, i64) -> Option<String>`
+    的差异仅在异常回退方式（`"-"` vs `None`）。
+
+- `comtrade-recognition` 新增**一次设备 ↔ 二次通道关联** API：
+  - `equipment_channels(ct, rules) -> EquipmentChannels`：解析顺序为
+    ① Comtrade 的 `equipment`（DMF 优先 / INF 兜底，解析层已合并，权威定义）→
+    ② 无设备配置时用人工识别规则兜底（`missing_config = true` + `warnings` 提示）→
+    ③ 均无命中返回 `Err`；
+  - `has_equipment_config(ct)`：判断是否携带 DMF/INF 设备配置，供分析入口
+    给出「缺少配置」提示；
+  - `DeviceChannels { kind, index, name, analog_channels, status_channels }`：
+    单个设备的关联通道（CFG 1 基通道号，含 acv/currents 结构化通道组展开）；
+  - `EquipmentChannels { devices, source, missing_config, warnings }`。
+- `comtrade-recognition` 新增**分析配置类 API**（配置推导业务从
+  `fault-analysis::analysis` 下沉至此，主流程不再兜底）：
+  - `rate_secondary(secondary)`：CT 额定二次电流缺省规则（非 1/5 按 1）；
+  - `phase_channel(ct, want_voltage, phase)` / `a_phase_channel(ct, want_voltage)`：
+    按单位与相别选取模拟量通道；
+  - `derive_ratios(ct) -> Result<DerivedRatios, String>`：CT/PT 变比与额定二次
+    电流推导，**不做兜底**（缺通道或 `secondary` 为 0、比值非有限时返回 `Err`）；
+  - `device_name(ct) -> Option<String>`：设备名（首个一次设备名 → 站名 → `None`，
+    不兜底占位名）；
+  - `analysis_config(ct, rules) -> Result<AnalysisConfig, String>`：汇总进入
+    故障分析所需配置（设备名 + 变比 + **权威**设备关联），任一缺失/有误即
+    返回 `Err` 并说明缺失项——仅识别规则兜底结果视为「缺少 DMF/INF 配置」。
+- `comtrade-recognition` 新增 **`analog_rules` 模块**（模拟量通道名称识别，
+  与开关量规则独立）：`analog_normalize`（全角/kV/罗马数字统一 + 电压单位
+  `Ⅴ` 还原 + 空白压缩）、`analog_match_spare_rule`（11 条备用判定）、
+  `analog_extract_equipment`（13 类一次设备名称提取，含前置过滤与输出
+  抑制）、`analog_is_simplified_file` / `analog_simple_group_name`（简化名
+  文件分组，**须按文件粒度传入标志**）；`generate()` 的模拟量归组已接入该
+  引擎（提取的设备名参与母线/线路/主变归组，备用通道不参与归组且被监视
+  元件保持为空）。规则数据源：`analog-channel-rules-config.json`（依据
+  Q/GDW 11010-2013，49,608 行人工核查样本回放：备用判定 2,918 条、设备
+  提取 43,745 条）。
+- `comtrade-recognition` 新增 **`extract_channels(ct, rules) -> ExtractedChannels`**：
+  通道提取入口——按规则识别并**在内存中自动生成 DMF（不保存 DMF 文件）**，
+  结构化输出模拟量（通道标识/名称/相别/单位/一次设备/录波设备名称/文件路径）
+  与开关量（通道标识/名称/相别/一次设备/DMF 类型/DMF 标识/录波设备名称/文件
+  路径）两类通道；备用通道带 `spare` 标志、被监视元件为空。
+
+
 （待定）
 
 ## [0.1.0] - 2026-09-17
@@ -52,6 +127,7 @@
   集成测试目录，生产文件不再混测试代码。测试数量与通过率不变。
 
 ### Added
+
 
 - 波形数据编辑写入口：`DataEdit` trait 提供 `set_analog_column` / `set_status_column`
   （按列替换工程值/状态值，校验长度与取值）、`remove_channel` / `insert_analog_channel` /

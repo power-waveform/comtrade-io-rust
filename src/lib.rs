@@ -35,6 +35,17 @@ pub use cbase::equipment::{
 };
 pub use cbase::{Error, FileRole, Result, Timestamp};
 
+// ---- 时间换算与格式化（cbase::time）----
+//
+// 两套纪元不要混用：`to_epoch_micros` / `format_absolute` 一族用 Unix 纪元
+// （对外展示，1970 年之前为负）；`Timestamp::add_micros` 用公元 1 年纪元
+// （仅相对偏移，不支持负偏移）。
+pub use cbase::time;
+pub use cbase::time::{
+    days_from_civil, diff_micros, format_absolute, format_cfg, format_millis, format_offset_from,
+    format_offset_from_millis, to_epoch_micros,
+};
+
 // ---- 格式模块 ----
 pub use cff::{CffFile, CffSections};
 pub use cfg::{

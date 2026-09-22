@@ -4,3 +4,5 @@ target/
 .idea/
 .claude/
 /.mcp.json
+# 识别测试用例含涉密数据，仅保留本地，不入库
+crates/recognition/tests/

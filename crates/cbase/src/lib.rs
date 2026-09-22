@@ -9,4 +9,7 @@ pub mod error;
 pub mod time;
 
 pub use crate::error::{Error, FileRole, Result};
-pub use crate::time::Timestamp;
+pub use crate::time::{
+    Timestamp, days_from_civil, diff_micros, format_absolute, format_cfg, format_millis,
+    format_offset_from, format_offset_from_millis, to_epoch_micros,
+};

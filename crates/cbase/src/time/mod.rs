@@ -1,13 +1,25 @@
 //! COMTRADE 时间解析与格式化模块
 //!
 //! 不依赖 chrono，自研轻量日期时间类型，精度到微秒。
+//!
+//! 时间换算分两套纪元，用途不同，**不要混用**：
+//! - **Unix 纪元**（[`epoch`] 模块）：对外读数与展示用，1970 年之前的时刻为负值；
+//! - **公元 1 年纪元**（[`Timestamp::add_micros`] 内部）：仅用于相对偏移加减，
+//!   不支持负偏移（越界返回 `None`）。
+//!
+//! 消费方需要「绝对时间」时应使用 Unix 纪元一套：
+//! [`to_epoch_micros`] / [`format_absolute`] / [`format_offset_from`]。
 
 use crate::error::{Error, Result};
 
+pub mod epoch;
 pub mod format;
 pub mod parse;
 
-pub use self::format::format_cfg;
+pub use self::epoch::{days_from_civil, diff_micros, to_epoch_micros};
+pub use self::format::{
+    format_absolute, format_cfg, format_millis, format_offset_from, format_offset_from_millis,
+};
 pub use self::parse::parse;
 
 /// 本地墙钟时间（无时区），精度到微秒
@@ -147,9 +159,34 @@ impl Timestamp {
     }
 
     /// 增加微秒偏移
+    ///
+    /// 内部使用「公元 1 年」纪元，故**只支持正向结果**：偏移为负且越过
+    /// 公元 1 年 1 月 1 日时返回 `None`。需要纪元前时刻请改用 Unix 纪元的
+    /// [`to_epoch_micros`] 自行运算。
     pub fn add_micros(&self, us: i64) -> Option<Self> {
         let total = (*self).to_micros_since_epoch() + us;
         Self::from_micros_since_epoch(total)
+    }
+
+    /// 转为自 Unix 纪元（1970-01-01）起的微秒数。
+    ///
+    /// 不做时区换算（与 COMTRADE 时标同为本地墙钟语义），1970 年之前为负。
+    /// 等价于 [`to_epoch_micros`]，便于链式调用。
+    pub fn to_unix_micros(&self) -> i64 {
+        to_epoch_micros(self)
+    }
+
+    /// 从自 Unix 纪元起的微秒数重建时间戳；早于公元 1 年时返回 `None`。
+    pub fn from_unix_micros(unix_us: i64) -> Option<Self> {
+        // Unix 纪元到公元 1 年 1 月 1 日的天数（负值），换算回内部纪元
+        let offset_days = days_from_civil(1970, 1, 1) - days_from_civil(1, 1, 1);
+        let internal = unix_us + offset_days * 86_400 * 1_000_000;
+        Self::from_micros_since_epoch(internal)
+    }
+
+    /// 与其他时间戳的微秒差（`self - other`，可为负）。
+    pub fn diff_micros(&self, other: &Self) -> i64 {
+        to_epoch_micros(self) - to_epoch_micros(other)
     }
 }
 
@@ -278,5 +315,41 @@ mod tests {
     fn test_format_cfg() {
         let ts = Timestamp::new(2023, 1, 15, 10, 30, 45, 123456).unwrap();
         assert_eq!(format_cfg(&ts), "01/15/2023,10:30:45.123456");
+    }
+
+    #[test]
+    fn test_to_unix_micros() {
+        assert_eq!(Timestamp::new(1970, 1, 1, 0, 0, 0, 0).unwrap().to_unix_micros(), 0);
+        assert_eq!(
+            Timestamp::new(2000, 1, 1, 0, 0, 0, 0).unwrap().to_unix_micros(),
+            946_684_800 * 1_000_000
+        );
+    }
+
+    #[test]
+    fn test_from_unix_micros_roundtrip() {
+        let original = Timestamp::new(2023, 5, 21, 3, 0, 45, 539_626).unwrap();
+        let back = Timestamp::from_unix_micros(original.to_unix_micros()).unwrap();
+        assert_eq!(back, original);
+    }
+
+    #[test]
+    fn test_from_unix_micros_before_epoch() {
+        // 1969-12-31T23:59:59 比纪元早 1 秒
+        let back = Timestamp::from_unix_micros(-1_000_000).unwrap();
+        assert_eq!(back.year, 1969);
+        assert_eq!(back.month, 12);
+        assert_eq!(back.day, 31);
+        assert_eq!(back.hour, 23);
+        assert_eq!(back.minute, 59);
+        assert_eq!(back.second, 59);
+    }
+
+    #[test]
+    fn test_diff_micros_on_timestamp() {
+        let a = Timestamp::new(2024, 5, 1, 10, 0, 0, 20_000).unwrap();
+        let b = Timestamp::new(2024, 5, 1, 10, 0, 0, 0).unwrap();
+        assert_eq!(a.diff_micros(&b), 20_000);
+        assert_eq!(b.diff_micros(&a), -20_000);
     }
 }

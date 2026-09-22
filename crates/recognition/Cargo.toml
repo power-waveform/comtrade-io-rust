@@ -11,7 +11,10 @@ comtrade-io = { version = "0.1.0", path = "../.." }
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
+once_cell = "1"
+
 
 [lib]
 name = "recognition"
 path = "src/lib.rs"
+
