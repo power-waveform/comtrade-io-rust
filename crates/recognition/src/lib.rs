@@ -247,17 +247,31 @@ impl Default for RecognitionRules {
                 ),
             ],
             status_rules: default_status_rules(),
-            reserve_rules: vec![ReserveRule {
-                name: "备用通道".into(),
-                enabled: true,
-                contains: vec![
-                    "备用".into(),
-                    "备用通道".into(),
-                    "备用量".into(),
-                    "reserve".into(),
-                ],
-                patterns: vec![],
-            }],
+            reserve_rules: vec![
+                ReserveRule {
+                    name: "备用通道".into(),
+                    enabled: true,
+                    contains: vec![
+                        "备用".into(),
+                        "备用通道".into(),
+                        "备用量".into(),
+                        "reserve".into(),
+                    ],
+                    patterns: vec![],
+                },
+                // 通用占位名：录波器对**未接线通道**常以「母线N/线路N + 相别」
+                // 占位命名（无厂站/电压等级前缀），实测其采样值恒为噪声级
+                // （如 1858_11125：母线3_Ua 峰值 0.2、过零千次以上），属未使用
+                // 通道——判为备用后不纳入设备、默认不显示。真实设备名通常带
+                // 厂站或电压等级前缀（如「500kV某某线」），不受本规则影响；
+                // 该规则可在识别规则文件中单独关闭。
+                ReserveRule {
+                    name: "通用占位名".into(),
+                    enabled: true,
+                    contains: vec![],
+                    patterns: vec![r"^(母线|线路)\d+(?:_|相|$)".into()],
+                },
+            ],
             analog_reserve_rules: AnalogReserveRules::default(),
             status_reserve_rules: StatusReserveRules::default(),
             spare_rules: SpareClassifyRules::default(),
