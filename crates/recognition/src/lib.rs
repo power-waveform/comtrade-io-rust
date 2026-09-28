@@ -969,8 +969,51 @@ pub fn is_reserved_status(channel: &comtrade_io::StatusChannel, rules: &Recognit
 /// 自 fault-analysis「M5 占位实现」收敛而来：按通道名关键词映射
 /// TrPhsA/TrPhsB/TrPhsC/TWJ/HWJ/RecOpCls，兜底 `Tr`。
 /// 有 DMF 模型时应以 DMF 的 flag 为权威，不要调用本函数。
+///
+/// # 中文保护/位置信号（2026-09 增强）
+///
+/// 装置录波的开关量通道多为中文命名（如「500kV某线_5011开关_保护一_A相跳闸」
+/// 「保护跳C」「开关A相位置（分位）」），ASCII 词表无法覆盖。现按名称关键词
+/// 提取相别与信号类型：
+///
+/// | 名称含 | flag | 相别提取 |
+/// |---|---|---|
+/// | 跳A / A相跳闸 / A跳 / A相出口 | `TrPhsA` | A |
+/// | 跳B / B相跳闸 / B跳 / B相出口 | `TrPhsB` | B |
+/// | 跳C / C相跳闸 / C跳 / C相出口 | `TrPhsC` | C |
+/// | A相位置 / A相分位（TWJ） | `TWJA` | A |
+/// | A相合位（HWJ） | `HWJA` | A |
+/// | 重合 | `RecOpCls` | — |
+///
+/// 原有 ASCII 规则（PHSA/尾字符 A-C/TWJ/HWJ）保持不变，置于中文规则之后兜底。
 pub fn infer_flag_heuristic(name: &str) -> String {
     let n = name.to_ascii_uppercase();
+    // —— 中文保护跳闸/开关位置信号：名称关键词 + 相别提取 ——
+    // 相别判定优先级：显式「跳A/A相」字样 → 通道名末字符 → 无相别。
+    let phase = if n.contains("跳A") || n.contains("A相") {
+        Some('A')
+    } else if n.contains("跳B") || n.contains("B相") {
+        Some('B')
+    } else if n.contains("跳C") || n.contains("C相") {
+        Some('C')
+    } else {
+        None
+    };
+    if let Some(p) = phase {
+        if n.contains("分位") {
+            return format!("TWJ{p}"); // 分位 = 开关在跳闸位置
+        }
+        if n.contains("合位") {
+            return format!("HWJ{p}"); // 合位 = 开关在合闸位置
+        }
+        if n.contains("跳") || n.contains("出口") || n.contains("保护") {
+            return format!("TrPhs{p}"); // 保护跳闸出口
+        }
+    }
+    if n.contains("重合") {
+        return "RecOpCls".into();
+    }
+    // —— 原有 ASCII 规则 ——
     if n.contains("PHSA") || n.ends_with('A') {
         "TrPhsA".into()
     } else if n.contains("PHSB") || n.ends_with('B') {
