@@ -265,11 +265,15 @@ impl Default for RecognitionRules {
                 // 通道——判为备用后不纳入设备、默认不显示。真实设备名通常带
                 // 厂站或电压等级前缀（如「500kV某某线」），不受本规则影响；
                 // 该规则可在识别规则文件中单独关闭。
+                //
+                // 「电流组N/电压组N + 相别」是同一性质的占位：录波器把未接入
+                // 设备模型的备用接线按组号命名（如 2_comtrade 的电流组1~27、
+                // 电压组1~12，真实设备通道另用全名），同样判为备用。
                 ReserveRule {
                     name: "通用占位名".into(),
                     enabled: true,
                     contains: vec![],
-                    patterns: vec![r"^(母线|线路)\d+(?:_|相|$)".into()],
+                    patterns: vec![r"^(?:母线|线路|电流组|电压组)\d+(?:[\s_\-]|相|$)".into()],
                 },
             ],
             analog_reserve_rules: AnalogReserveRules::default(),
