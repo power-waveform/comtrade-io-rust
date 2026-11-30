@@ -42,6 +42,9 @@ gbk-builtin = ["comtrade-cbase/gbk-builtin"]
 
 
 [workspace]
+# 2026-11-10：crates/recognition 已物理迁入同级 ComtradeModelConfigure 仓库
+# （方案 A / D17）。本 workspace 不再包含识别规则 crate，通配成员自动不匹配；
+# 根 facade 原本就不依赖、不 re-export 该 crate，故解析与导出能力不受影响。
 members = ["crates/*"]
 resolver = "2"
 

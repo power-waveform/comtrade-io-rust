@@ -18,7 +18,7 @@ COMTRADE（IEEE C37.111）故障录波文件解析与导出库，纯 Rust 实现
 
 ## 文档
 
-- **API 参考（rustdoc）**：入口 [`docs/rustdoc/index.html`](docs/rustdoc/index.html)——包含根包 `comtrade_io` 及各子 crate（`cfg` / `dat` / `inf` / `dmf` / `cff` / `dfr` / `model` / `export` / `edit` / `recognition` / `cbase`）的全部接口。本地重建：`cargo doc --workspace --no-deps`，产物在 `target/doc`，镜像到 `docs/rustdoc`
+- **API 参考（rustdoc）**：入口 [`docs/rustdoc/index.html`](docs/rustdoc/index.html)——包含根包 `comtrade_io` 及各子 crate（`cfg` / `dat` / `inf` / `dmf` / `cff` / `dfr` / `model` / `export` / `edit` / `cbase`）的全部接口。本地重建：`cargo doc --workspace --no-deps`，产物在 `target/doc`，镜像到 `docs/rustdoc`。识别规则 crate 已于 2026-11-10 迁出本仓库，见下文
 - **设计文档**：`docs/rust重构软件设计报告.md` / `docs/rust重构需求分析报告.md`（权威规格）
 
 ## 安装
@@ -177,15 +177,21 @@ crates/
 ├── dfr/          # DFR 只读（WNDR 头 + 二进制区）
 ├── model/        # 聚合 Comtrade + ComtradePaths / ChannelKind / ChannelView / HdrFile
 ├── export/       # Export trait：JSON / CSV / CFF / 多文件导出
-├── edit/         # DataEdit trait：通道列替换 / 增删 / 裁剪
-└── recognition/  # 通道识别、备用判定、设备归组、CFG→DMF、TOML 规则
+└── edit/         # DataEdit trait：通道列替换 / 增删 / 裁剪
 examples/         # 用法示例
 tests/            # 跨格式 / 整组加载集成测试（tests/data/ 为样本）
 docs/             # API 文档（rustdoc）+ 权威设计规格（md）
 ```
 
+> **2026-11-10 归属迁移**：原 `recognition/`（通道识别、备用判定、设备归组、
+> CFG→DMF、TOML 规则）已物理迁入同级独立仓库
+> `ComtradeModelConfigure/crates/cmc-recognition/`，包名仍为 `comtrade-recognition`、
+> lib 名仍为 `recognition`、版本仍为 0.2.0。本仓库只负责格式解析与标准文件导出，
+> 不再产出或推断模型内容。
+
 各子 crate 依赖方向为有向无环图——格式 crate → `cbase`；`model` 依赖全部格式 crate；
-`export` / `edit` 依赖 `model`；根 facade 依赖全部；`recognition` 依赖根 facade。
+`export` / `edit` 依赖 `model`；根 facade 依赖全部。原链尾的 `recognition` 已迁出，
+依赖方向变为 `ComtradeModelConfigure → comtrade-io`，本库不依赖任何上层。
 
 ## 许可证
 

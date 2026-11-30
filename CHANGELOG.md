@@ -5,6 +5,26 @@
 
 解析/写出行为的语义变化（即使签名不变）视为破坏性变更，必须升主版本或次版本并在此说明迁移方式。
 
+## [Unreleased]
+
+### Changed（仓库归属，2026-11-10）
+
+- **识别规则 crate 迁出本仓库**：`crates/recognition/`（包名
+  `comtrade-recognition` v0.2.0、lib 名 `recognition`）已物理迁入同级独立仓库
+  `ComtradeModelConfigure/crates/cmc-recognition/`，旧目录已删除。根
+  `Cargo.toml` 的 `members = ["crates/*"]` 通配自动不再包含它；根 facade
+  原本就不依赖、不 re-export 该 crate，故解析、序列化、导出 API 与版本号
+  均无变化，**本库功能与行为不变**。
+- **下游迁移方式**：把 `comtrade-recognition` 依赖源改为新仓库的 git 主源
+  `ssh://git@git.sduept.com/powerwaveform/comtrade-model-configure.git`
+  （2026-11-10 第五轮远端创建后已生效；各工作区 `[patch]` 按源拆分指向本地
+  工作副本），**保留 `package = "comtrade-recognition"` 键**（lib 名仍是短名
+  `recognition`）；Rust 源码无需改动，只需重生成 `Cargo.lock`。切换与回退
+  步骤见 `ComtradeModelConfigure/README.md` §2。
+- 识别规则此后由 `ComtradeModelConfigure` 独立发版，变更记录在
+  `ComtradeModelConfigure/CHANGELOG.md`；本文件保留 0.2.0 及更早的历史条目，
+  不改写历史。
+
 ## [0.2.0] - 2026-11-04
 
 > 本版本仅升级 `comtrade-recognition`（0.1.0 → 0.2.0，备用判定行为变化按

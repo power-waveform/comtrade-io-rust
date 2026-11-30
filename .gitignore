@@ -4,5 +4,6 @@ target/
 .idea/
 .claude/
 /.mcp.json
-# 识别测试用例含涉密数据，仅保留本地，不入库
-crates/recognition/tests/
+# 2026-11-10：recognition 已物理迁入同级 ComtradeModelConfigure 仓库，
+# 涉密识别用例的忽略规则随之迁至该仓库 .gitignore
+# （crates/cmc-recognition/tests/）。本仓库不再有该目录。
