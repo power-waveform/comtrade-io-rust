@@ -13,6 +13,7 @@ use std::path::Path;
 
 use cbase::encoding;
 use cbase::error::{Error, Result};
+use cbase::time::{days_in_month, days_in_year};
 use cbase::Timestamp;
 use cfg::Config;
 use dat::DatFile;
@@ -176,29 +177,3 @@ fn system_time_to_timestamp(st: std::time::SystemTime) -> Timestamp {
     })
 }
 
-fn days_in_year(year: u16) -> u16 {
-    if is_leap(year) {
-        366
-    } else {
-        365
-    }
-}
-
-fn is_leap(year: u16) -> bool {
-    (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
-}
-
-fn days_in_month(year: u16, month: u8) -> u8 {
-    match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 => {
-            if is_leap(year) {
-                29
-            } else {
-                28
-            }
-        },
-        _ => 0,
-    }
-}

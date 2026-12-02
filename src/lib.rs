@@ -49,9 +49,10 @@ pub use cbase::time::{
 // ---- 格式模块 ----
 pub use cff::{CffFile, CffSections};
 pub use cfg::{
-    is_iec61850_reference, is_reference_like_ccbm, AnalogChannel, AnalogExt, ChannelCount, Config,
-    DataType, Header, Sampling, SamplingTimeQuality, Segment, StatusChannel, StatusExt, TimeInfo,
-    TranSide, Version, DEFAULT_NOMINAL_FREQ,
+    fallback_channel_name, is_iec61850_reference, is_reference_like_ccbm, normalize_phase,
+    AnalogChannel, AnalogExt, ChannelCount, Config, DataType, Header, Sampling,
+    SamplingTimeQuality, Segment, StatusChannel, StatusExt, TimeInfo, TranSide, Version,
+    DEFAULT_NOMINAL_FREQ,
 };
 pub use dat::{recalculate_segments, DatFile, StatusChange};
 pub use dfr::{DfrBinary, DfrFile, WndrSection};

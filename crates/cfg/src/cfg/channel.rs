@@ -82,8 +82,8 @@ impl AnalogChannel {
     pub fn from_cfg_line(line: &str) -> AnalogChannel {
         let parts: Vec<&str> = line.split(',').map(|s| s.trim()).collect();
         let index = parts.first().and_then(|s| s.parse().ok()).unwrap_or(0);
-        let name = parts.get(1).unwrap_or(&"").to_string();
-        let phase = parts.get(2).unwrap_or(&"").to_string();
+        let name = fallback_channel_name(parts.get(1).unwrap_or(&""), index, "模拟量");
+        let phase = normalize_phase(parts.get(2).unwrap_or(&""));
         let equipment = parts.get(3).unwrap_or(&"").to_string();
         let unit = parts.get(4).unwrap_or(&"").to_string();
         let multiplier = parse_f64_or(parts.get(5).unwrap_or(&""), 1.0);
@@ -181,8 +181,8 @@ impl StatusChannel {
     pub fn from_cfg_line(line: &str) -> StatusChannel {
         let parts: Vec<&str> = line.split(',').map(|s| s.trim()).collect();
         let index = parts.first().and_then(|s| s.parse().ok()).unwrap_or(0);
-        let name = parts.get(1).unwrap_or(&"").to_string();
-        let phase = parts.get(2).unwrap_or(&"").to_string();
+        let name = fallback_channel_name(parts.get(1).unwrap_or(&""), index, "开关量");
+        let phase = normalize_phase(parts.get(2).unwrap_or(&""));
         let equipment = parts.get(3).unwrap_or(&"").to_string();
         let contact = parts.get(4).and_then(|s| s.parse().ok()).unwrap_or(0);
 
@@ -213,6 +213,35 @@ impl StatusChannel {
     }
 }
 
+/// 通道名为空时按通道序号回填默认名。
+///
+/// CFG 中通道名允许为空（部分录波装置不写该字段）。为保证下游识别、展示与
+/// 保存环节始终有可读名称，读取阶段即回填 `模拟量<index>` / `开关量<index>`。
+/// index 为 0 时也保留该形态（CFG 首通道号应为 1，异常文件不额外特殊化）。
+pub fn fallback_channel_name(raw: &str, index: usize, prefix: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        format!("{}{}", prefix, index)
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// 相别标识归一化。
+///
+/// - 去首尾空白并转大写；
+/// - `X`（线电压相标识）与 `UL`（线电压通道名）归为 `L` 相（D-B 决策）；
+/// - 仅保留 `{A, B, C, N, L}` 五个枚举值，其余（含非法值）归为 `""`（无）；
+///   避免下游 UI 出现"自定义"相别。
+pub fn normalize_phase(raw: &str) -> String {
+    let upper = raw.trim().to_ascii_uppercase();
+    match upper.as_str() {
+        "A" | "B" | "C" | "N" | "L" => upper,
+        "X" | "UL" => "L".to_string(),
+        _ => String::new(),
+    }
+}
+
 /// 解析浮点数，非法返回默认值
 pub fn parse_f64_or(s: &str, default: f64) -> f64 {
     if s.is_empty() {
@@ -227,5 +256,49 @@ fn fmt_float(v: f64) -> String {
         format!("{:.0}", v)
     } else {
         format!("{}", v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fallback_channel_name_fills_empty_and_keeps_valid() {
+        assert_eq!(fallback_channel_name("", 3, "模拟量"), "模拟量3");
+        assert_eq!(fallback_channel_name("   ", 12, "开关量"), "开关量12");
+        assert_eq!(fallback_channel_name(" Ua ", 1, "模拟量"), "Ua");
+    }
+
+    #[test]
+    fn normalize_phase_maps_x_ul_to_l_and_invalid_to_none() {
+        assert_eq!(normalize_phase("X"), "L");
+        assert_eq!(normalize_phase("UL"), "L");
+        assert_eq!(normalize_phase(" ul "), "L");
+        assert_eq!(normalize_phase("a"), "A");
+        for raw in ["A", "B", "C", "N", "L"] {
+            assert_eq!(normalize_phase(raw), raw);
+        }
+        for raw in ["", "Z", "自定义", "abc", "1"] {
+            assert_eq!(normalize_phase(raw), "");
+        }
+    }
+
+    #[test]
+    fn from_cfg_line_normalizes_name_and_phase() {
+        let analog = AnalogChannel::from_cfg_line(
+            "1,,X,,V,1,0,0,-100,100,100,1,S",
+        );
+        assert_eq!(analog.name, "模拟量1");
+        assert_eq!(analog.phase, "L");
+
+        let status = StatusChannel::from_cfg_line("2,  ,UL,线路,0");
+        assert_eq!(status.name, "开关量2");
+        assert_eq!(status.phase, "L");
+        assert_eq!(status.equipment, "线路");
+
+        let named = AnalogChannel::from_cfg_line("1,Ia,A,线路,A,1,0,0,-100,100,100,1,S");
+        assert_eq!(named.name, "Ia");
+        assert_eq!(named.phase, "A");
     }
 }

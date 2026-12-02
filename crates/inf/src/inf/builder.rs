@@ -366,7 +366,7 @@ pub fn build_transformer_section(tr: &Transformer) -> Section {
 
     // 先写各侧 `_PARAM`，再写全部 `TA_Id_#N`，最后写各侧 `_TV_CHNS`——与样本顺序一致
     for w in &tr.windings {
-        if let Some(loc) = w.location_kind() {
+        if let Some(loc) = w.location_kind().filter(|l| l.has_inf_section()) {
             fields.push((
                 format!("{}_PARAM", loc.inf_prefix()),
                 format!("{}, {:.3}(KV), {}", w.wg, w.v_rtg, w.bran_num),
@@ -374,7 +374,7 @@ pub fn build_transformer_section(tr: &Transformer) -> Section {
         }
     }
     for w in &tr.windings {
-        let Some(loc) = w.location_kind() else {
+        let Some(loc) = w.location_kind().filter(|l| l.has_inf_section()) else {
             continue;
         };
         let slots = loc.ta_id_indices();
@@ -392,7 +392,7 @@ pub fn build_transformer_section(tr: &Transformer) -> Section {
         }
     }
     for w in &tr.windings {
-        let Some(loc) = w.location_kind() else {
+        let Some(loc) = w.location_kind().filter(|l| l.has_inf_section()) else {
             continue;
         };
         let p = loc.inf_prefix();

@@ -11,7 +11,10 @@ mod sampling;
 mod tran_side;
 mod version;
 
-pub use channel::{parse_f64_or, AnalogChannel, AnalogExt, StatusChannel, StatusExt};
+pub use channel::{
+    fallback_channel_name, normalize_phase, parse_f64_or, AnalogChannel, AnalogExt, StatusChannel,
+    StatusExt,
+};
 pub use config::{Config, SamplingTimeQuality, TimeInfo};
 pub use data_type::DataType;
 pub use header::{ChannelCount, Header};

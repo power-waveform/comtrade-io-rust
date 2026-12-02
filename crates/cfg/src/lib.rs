@@ -5,7 +5,8 @@
 pub mod cfg;
 
 pub use cfg::{
-    is_iec61850_reference, is_reference_like_ccbm, AnalogChannel, AnalogExt, ChannelCount, Config,
-    DataType, Header, Sampling, SamplingTimeQuality, Segment, StatusChannel, StatusExt, TimeInfo,
-    TranSide, Version, DEFAULT_NOMINAL_FREQ,
+    fallback_channel_name, is_iec61850_reference, is_reference_like_ccbm, normalize_phase,
+    AnalogChannel, AnalogExt, ChannelCount, Config, DataType, Header, Sampling,
+    SamplingTimeQuality, Segment, StatusChannel, StatusExt, TimeInfo, TranSide, Version,
+    DEFAULT_NOMINAL_FREQ,
 };

@@ -1,6 +1,6 @@
 [package]
 name = "comtrade-io"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.75"
 description = "COMTRADE (IEEE C37.111) 故障录波文件解析与导出库"
@@ -26,7 +26,7 @@ exclude = [
 
 [dependencies]
 comtrade-cbase = { version = "0.1.0", path = "crates/cbase" }
-comtrade-cfg = { version = "0.1.0", path = "crates/cfg" }
+comtrade-cfg = { version = "0.1.1", path = "crates/cfg" }
 comtrade-dat = { version = "0.1.0", path = "crates/dat" }
 comtrade-dmf = { version = "0.1.0", path = "crates/dmf" }
 comtrade-inf = { version = "0.1.0", path = "crates/inf" }

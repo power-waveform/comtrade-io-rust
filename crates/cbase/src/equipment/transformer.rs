@@ -43,28 +43,41 @@ pub enum WindingLocation {
     Medium,
     /// 低压侧
     Low,
+    /// 公共绕组（自耦变的公共绕组 / 第三绕组之外的公共侧）。
+    ///
+    /// 规范 DL/T 553 的 `location` 只列 High/Medium/Low，现场 DMF 仍会出现
+    /// `Public`；此前无法解析会让该校验失败并在模型配置中被判「位置无效」。
+    /// INF 侧无对应段（`inf_prefix` 返回 `P` 但导出时会跳过），属已知有损场景。
+    Public,
 }
 
 impl WindingLocation {
-    /// INF 段 Key 前缀（`H_` / `M_` / `L_`）
+    /// INF 段 Key 前缀（`H_` / `M_` / `L_` / `P_`）
     pub fn inf_prefix(&self) -> &'static str {
         match self {
             WindingLocation::High => "H",
             WindingLocation::Medium => "M",
             WindingLocation::Low => "L",
+            WindingLocation::Public => "P",
         }
     }
 
     /// 该侧的 `TA_Id_#N` 分支序号。
     ///
     /// 依据规范 §1.5：`#1/#2` = 高压侧一/二分支，`#3/#4` = 中压侧一/二分支，
-    /// `#5/#6/#7` = 低压侧一/二/三分支。
+    /// `#5/#6/#7` = 低压侧一/二/三分支。公共绕组在规范中无分支序号。
     pub fn ta_id_indices(&self) -> &'static [usize] {
         match self {
             WindingLocation::High => &[1, 2],
             WindingLocation::Medium => &[3, 4],
             WindingLocation::Low => &[5, 6, 7],
+            WindingLocation::Public => &[],
         }
+    }
+
+    /// 该位置是否在 INF 标准段内有对应（公共绕组无）。
+    pub fn has_inf_section(&self) -> bool {
+        !matches!(self, WindingLocation::Public)
     }
 
     /// DMF `location` 属性的规范拼写
@@ -73,6 +86,7 @@ impl WindingLocation {
             WindingLocation::High => "High",
             WindingLocation::Medium => "Medium",
             WindingLocation::Low => "Low",
+            WindingLocation::Public => "Public",
         }
     }
 
@@ -82,6 +96,7 @@ impl WindingLocation {
             "high" | "h" => Some(WindingLocation::High),
             "medium" | "middle" | "m" => Some(WindingLocation::Medium),
             "low" | "l" => Some(WindingLocation::Low),
+            "public" | "p" => Some(WindingLocation::Public),
             _ => None,
         }
     }

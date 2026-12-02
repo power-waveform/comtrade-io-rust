@@ -7,6 +7,40 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02（CFG 字段规范化 · 时间工具归口 · 公共绕组）
+
+### Added（变压器绕组位置新增公共绕组，2026-12-02）
+
+- `cbase::equipment::WindingLocation` 新增 `Public` 变体：`parse` 接受 `Public`/`P`（大小写不敏感），
+  `as_str` 输出 `Public`，`ta_id_indices` 返回空（规范无公共侧分支序号），新增
+  `has_inf_section()`（`Public` 为 `false`）。
+- **破坏性变更**：`WindingLocation` 是 `pub enum`，下游对该枚举做穷尽 `match` 的代码需补分支
+  （`wave` / `fault-analysis` / `ComtradeModelConfigure` 已按非穷尽方式处理，故本次无代码改动）。
+- **INF 限制**：DL/T 553 的 INF 段只有 `H_`/`M_`/`L_`，公共绕组无对应段。`inf/builder.rs`
+  三处（`_PARAM` / `TA_Id_#N` / `_TV_CHNS`）改为按 `has_inf_section()` 过滤，导出 INF 时跳过
+  公共绕组（DMF 不受影响，`location="Public"` 为字符串透传）。属已知有损场景。
+
+### Changed（时间工具归口，2026-12-02）
+
+- `crates/dfr` 删除本地的 `days_in_year` / `is_leap` / `days_in_month` 副本，改用
+  `cbase::time` 的同名实现（`cbase` 中三者由 `pub(crate)` 提升为 `pub`）。此前同一组公历
+  计算在 `cbase` 与 `dfr` 各有一份，违反「通用能力只实现一次」的既定约定；两者行为一致
+  （非法月份均返回 0），无行为变化。
+- 验证：`cargo test -p comtrade-dfr -p comtrade-cbase --offline` 通过；`cargo check --workspace` 通过。
+
+### Changed（CFG 通道字段规范化，2026-11-30）
+
+- **解析行为变化**：`comtrade-cfg` 0.1.1 在 `from_cfg_line` 读取阶段规范化通道字段：
+  ① 通道名为空时按序号回填 `模拟量<index>` / `开关量<index>`（`fallback_channel_name`）；
+  ② 相别经 `normalize_phase` 归一化——`X` 与 `UL` 归为 `L` 相，非 `{A,B,C,N,L}`
+  的非法值归为 `""`（无）。两个函数经 cfg lib 与根 facade 公开导出。
+- **迁移方式**：下游读取 `Config.analogs[].name/phase`、`Config.statuses[].name/phase`
+  的代码将拿到非空名与枚举内相别。此前依赖空名判断"备用通道"或依赖原始相别
+  字符串（如 `X`）做分支的逻辑需改用归一化后的值；备用通道判定建议改看
+  `cfg` 的 `AnalogReserveRules.empty_name` 在识别层处理。CFG 写出格式不变。
+- 影响范围：wave / wave-server / fault-analysis / CMC 均经 git main 无 version
+  约束引用，只需 `cargo update -p comtrade-cfg` 或重新 fetch 即可跟随。
+
 ### Changed（仓库归属，2026-11-10）
 
 - **识别规则 crate 迁出本仓库**：`crates/recognition/`（包名

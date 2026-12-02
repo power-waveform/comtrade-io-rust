@@ -190,7 +190,8 @@ impl Timestamp {
     }
 }
 
-pub(crate) fn days_in_year(year: u16) -> u16 {
+/// 该年的天数（365 / 366）。
+pub fn days_in_year(year: u16) -> u16 {
     if is_leap(year) {
         366
     } else {
@@ -198,11 +199,13 @@ pub(crate) fn days_in_year(year: u16) -> u16 {
     }
 }
 
-pub(crate) fn is_leap(year: u16) -> bool {
+/// 是否闰年。
+pub fn is_leap(year: u16) -> bool {
     (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
 }
 
-pub(crate) fn days_in_month(year: u16, month: u8) -> u8 {
+/// 该年该月的天数。
+pub fn days_in_month(year: u16, month: u8) -> u8 {
     match month {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,
