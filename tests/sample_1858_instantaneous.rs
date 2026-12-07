@@ -1,9 +1,12 @@
-//! 用数据文件同目录的 1858_11125.csv 瞬时值导出做参考，逐通道逐样点核对
+//! 用数据文件同目录的 1858_11125_瞬时值.csv 瞬时值导出做参考，逐通道逐样点核对
 //! comtrade-io 对 1858_11125 的 DAT 瞬时值抽样的正确性。
 //!
-//! CSV 约定（1858_11125.csv，与 CFG/DAT 同目录）：
-//! - 第 1 列：样点号；第 2 列：采样时间（μs）；第 3 列起：64 个模拟量 → 128 个开关量。
-//! CFG 声明 192 通道 = 64 模拟量 + 128 开关量，BINARY 数据，与本 CSV 列布局一致。
+//! CSV 约定（1858_11125_瞬时值.csv，与 CFG/DAT 同目录；由 data/gen_1858_11125_verify.py
+//! 生成，UTF-8-SIG 编码）：
+//! - 第 1 列：样点号；第 2 列：采样时间（μs）；第 3 列起：64 个模拟量。
+//! - 该导出仅含模拟量（66 列）；若未来导出补回 128 个开关量列（总列数 ≥ 194），
+//!     开关量逐点核对自动启用。原含开关量的 1858_11125.csv 已被新导出替代。
+//! CFG 声明 192 通道 = 64 模拟量 + 128 开关量，BINARY 数据。
 
 use comtrade_io::Comtrade;
 
@@ -19,8 +22,9 @@ const WANT_STATUS: usize = 128;
 #[test]
 fn instantaneous_sample_matches_csv_1858() {
     let cfg = data_path("1858_11125.cfg");
-    if !std::path::Path::new(&cfg).exists() {
-        eprintln!("跳过：未找到 {}（真实样例数据不在仓库内）", cfg);
+    let csv = data_path("1858_11125_瞬时值.csv");
+    if !std::path::Path::new(&cfg).exists() || !std::path::Path::new(&csv).exists() {
+        eprintln!("跳过：未找到 {} 或 {}（真实样例数据不在仓库内）", cfg, csv);
         return;
     }
 
@@ -29,10 +33,11 @@ fn instantaneous_sample_matches_csv_1858() {
     assert_eq!(dat.analog_count(), WANT_ANALOG, "模拟量通道数");
     assert_eq!(dat.status_count(), WANT_STATUS, "开关量通道数");
 
-    // 解析 CSV（跳过非数值表头行）。文件为 GBK 编码，数据行纯 ASCII，
+    // 解析 CSV（跳过非数值表头行）。文件为 UTF-8-SIG 编码，数据行纯 ASCII，
     // 按字节分行后用 lossy 转码即可；表头行含中文，数值解析会自然跳过。
-    let mut rows: Vec<(i32, f64, Vec<f64>, Vec<u8>)> = Vec::new();
-    let bytes = std::fs::read(data_path("1858_11125.csv")).expect("读取 CSV 失败");
+    // 开关量列为可选：仅当导出包含 128 个开关量列时才解析核对。
+    let mut rows: Vec<(i32, f64, Vec<f64>, Option<Vec<u8>>)> = Vec::new();
+    let bytes = std::fs::read(&csv).expect("读取 CSV 失败");
     for raw_line in bytes.split(|&b| b == b'\n') {
         let line = String::from_utf8_lossy(raw_line);
         let line = line.trim();
@@ -48,12 +53,13 @@ fn instantaneous_sample_matches_csv_1858() {
             .iter()
             .map(|s| s.parse::<f64>().expect("CSV 模拟量非数值"))
             .collect();
-        let statuses: Vec<u8> = cols
-            .get(2 + WANT_ANALOG..2 + WANT_ANALOG + WANT_STATUS)
-            .expect("CSV 开关量列不足")
-            .iter()
-            .map(|s| s.parse::<u8>().expect("CSV 开关量非数值"))
-            .collect();
+        let statuses: Option<Vec<u8>> =
+            cols.get(2 + WANT_ANALOG..2 + WANT_ANALOG + WANT_STATUS).map(|slice| {
+                slice
+                    .iter()
+                    .map(|s| s.parse::<u8>().expect("CSV 开关量非数值"))
+                    .collect()
+            });
         rows.push((no, time, analogs, statuses));
     }
     assert!(!rows.is_empty(), "CSV 无数据行");
@@ -118,13 +124,18 @@ fn instantaneous_sample_matches_csv_1858() {
         );
     }
 
-    // 开关量：逐通道、逐样点
+    // 开关量：逐通道、逐样点（仅当 CSV 含开关量列时核对）
+    if rows.first().and_then(|r| r.3.as_ref()).is_none() {
+        eprintln!("提示：{} 无开关量列（66 列纯模拟量导出），跳过开关量核对", csv);
+        return;
+    }
     for ch in 0..WANT_STATUS {
         let got = dat
             .status_samples(ch)
             .unwrap_or_else(|| panic!("缺少开关通道 {}", ch));
         assert_eq!(got.len(), n, "开关通道 {} 样点数", ch);
         for (r, (no, _, _, exp)) in rows.iter().enumerate() {
+            let exp = exp.as_ref().expect("首行有开关量列而后续行缺失");
             let e = exp[ch];
             assert_eq!(
                 got[r],
