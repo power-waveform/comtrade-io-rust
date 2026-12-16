@@ -54,7 +54,7 @@ pub use cfg::{
     SamplingTimeQuality, Segment, StatusChannel, StatusExt, TimeInfo, TranSide, Version,
     DEFAULT_NOMINAL_FREQ,
 };
-pub use dat::{recalculate_segments, DatFile, StatusChange};
+pub use dat::{recalculate_segments, DatBuilder, DatFile, StatusChange};
 pub use dfr::{DfrBinary, DfrFile, WndrSection};
 pub use dmf::{DmfAnalogChannel, DmfFile, DmfStatusChannel};
 pub use inf::inf_from_config;

@@ -5,4 +5,4 @@
 
 pub mod dat;
 
-pub use dat::{recalculate_segments, DatFile, StatusChange};
+pub use dat::{recalculate_segments, DatBuilder, DatFile, StatusChange};
