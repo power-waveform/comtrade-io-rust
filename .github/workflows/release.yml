@@ -58,7 +58,7 @@ jobs:
           for crate in \
             comtrade-cbase comtrade-cfg comtrade-dat comtrade-dmf comtrade-inf comtrade-cff \
             comtrade-dfr comtrade-model comtrade-export comtrade-edit \
-            comtrade-io comtrade-recognition
+            comtrade-io
           do
             publish_one "$crate" || exit 1
           done
