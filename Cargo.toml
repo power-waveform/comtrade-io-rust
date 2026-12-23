@@ -25,7 +25,7 @@ exclude = [
 ]
 
 [dependencies]
-comtrade-cbase = { version = "0.1.0", path = "crates/cbase" }
+comtrade-cbase = { version = "0.1.1", path = "crates/cbase" }
 comtrade-cfg = { version = "0.1.1", path = "crates/cfg" }
 comtrade-dat = { version = "0.1.1", path = "crates/dat" }
 comtrade-dmf = { version = "0.1.0", path = "crates/dmf" }

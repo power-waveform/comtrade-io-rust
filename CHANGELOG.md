@@ -7,7 +7,7 @@
 
 ## [Unreleased]
 
-## [0.2.1] - 2026-12-16（DatBuilder 组装辅助 · comtrade-dat 0.1.1）
+## [0.2.1] - 2026-12-23（DatBuilder 组装辅助 · cbase/dat 0.1.1）
 
 ### Added（DatBuilder 组装辅助，comtrade-dat 0.1.0 → 0.1.1）
 
@@ -23,6 +23,12 @@
 
 - release 工作流发布列表移除 `comtrade-recognition`（2026-11-10 已迁出至
   ComtradeModelConfigure，残留会导致 tag 触发时解析失败）。
+- **comtrade-cbase 0.1.0 → 0.1.1**：0.2.0 期间 `has_inf_section()`（equipment）
+  与 `days_in_year/is_leap/days_in_month`（time）由 `pub(crate)` 提升为 `pub`，
+  但版本号未升——导致独立发布 comtrade-inf / comtrade-dfr 时，crates.io 上的
+  cbase 0.1.0 缺这些符号、编译失败（发布验证按 crates.io 依赖解析，不走本地
+  path）。本次补升并同步全部 10 处依赖声明为 `version = "0.1.1"`。
+  纯可见性提升，无行为变化。
 
 ## [0.2.0] - 2026-12-02（CFG 字段规范化 · 时间工具归口 · 公共绕组）
 

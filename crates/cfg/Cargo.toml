@@ -8,7 +8,7 @@ license = "MIT"
 authors = ["sanguine (张松贵) <82018238@qq.com>"]
 
 [dependencies]
-comtrade-cbase = { version = "0.1.0", path = "../cbase" }
+comtrade-cbase = { version = "0.1.1", path = "../cbase" }
 
 [lib]
 name = "cfg"
