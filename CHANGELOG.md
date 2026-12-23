@@ -7,6 +7,23 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16（DatBuilder 组装辅助 · comtrade-dat 0.1.1）
+
+### Added（DatBuilder 组装辅助，comtrade-dat 0.1.0 → 0.1.1）
+
+- 新增 `DatBuilder`（`comtrade_dat::DatBuilder`，经根 facade
+  `comtrade_io::DatBuilder` 导出）：运行期收到的样本（如继保装置扰动数据
+  逐通道累积）按**通道显式命名**组装成 `DatFile`，屏蔽「外层按通道、内层按
+  采样点」的列式下标约定。`build()` 保证：各通道采样点数一致（短列无法表达）、
+  列序 = 加入序（同一份 CFG 下可重现）、空通道补零到基准长度（协议侧缺通道
+  即此形）。`DatFile::builder()` 提供入口。
+- 纯新增 API，无破坏性变更；下游无需迁移。
+
+### Changed（仓库工程）
+
+- release 工作流发布列表移除 `comtrade-recognition`（2026-11-10 已迁出至
+  ComtradeModelConfigure，残留会导致 tag 触发时解析失败）。
+
 ## [0.2.0] - 2026-12-02（CFG 字段规范化 · 时间工具归口 · 公共绕组）
 
 ### Added（变压器绕组位置新增公共绕组，2026-12-02）
